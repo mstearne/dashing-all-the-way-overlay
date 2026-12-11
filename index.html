@@ -1,2 +1,720 @@
-<!doctype html>
-<html><head><meta charset="utf-8"><title>Dashing All the Way</title></head><body><h1>Dashing All the Way</h1><p>Live stream overlay — coming soon.</p></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashing All the Way — Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>window.DASHING_FIREBASE_CONFIG={"apiKey":"AIzaSyAnZlOGrfULizz2yIPTQ_3tnMLuasbS7a0","authDomain":"dashing-all-the-way-overlay.firebaseapp.com","databaseURL":"https://dashing-all-the-way-overlay-default-rtdb.firebaseio.com","projectId":"dashing-all-the-way-overlay","storageBucket":"dashing-all-the-way-overlay.firebasestorage.app","messagingSenderId":"786404743771","appId":"1:786404743771:web:ff2837d367e95fa1ab7d7e"};</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;background:#071426;color:#f2f7ff;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:rgba(7,20,38,.96);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid rgba(176,194,214,.25)}
+h1{font-size:19px;margin:0;font-family:'DM Serif Display',Georgia,serif}
+.sub{margin:2px 0 0;color:#bcd9f5;font-size:12px;letter-spacing:.08em}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;color:#bcd9f5;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#f0b429;display:inline-block}
+.dot.live{background:#37c978}
+.dot.off{background:#d6454d}
+main{max-width:560px;margin:0 auto;padding:14px 14px 48px;display:grid;gap:12px}
+.card{background:rgba(8,30,64,.92);border:1px solid rgba(176,194,214,.35);border-radius:16px;padding:16px}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#bcd9f5;margin:0 0 12px}
+.big-plus{width:100%;min-height:88px;border:0;border-radius:16px;background:linear-gradient(180deg,#2f8fd0,#1f6fb8);color:#fff;font-size:30px;font-weight:800;letter-spacing:.02em;box-shadow:0 4px 0 #123a63}
+.big-plus:active{transform:translateY(2px);box-shadow:0 2px 0 #123a63}
+.hint{color:#bcd9f5;font-size:13px;margin:10px 0 0}
+.btn{display:inline-block;border:1px solid rgba(176,194,214,.5);background:rgba(188,217,245,.12);color:#f2f7ff;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700}
+.btn.primary{background:#1f6fb8;border-color:#7fc0e8}
+.btn.ghost{background:transparent}
+.btn.danger{background:#a31621;border-color:#d6454d}
+.btn:active{transform:translateY(1px)}
+.row{display:flex;gap:10px}
+.row .btn{flex:1}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:1px solid rgba(176,194,214,.5);background:rgba(188,217,245,.08);color:#f2f7ff;border-radius:12px;padding:14px 10px;font-size:15px;font-weight:700}
+.seg button[aria-pressed="true"]{background:#1f6fb8;border-color:#7fc0e8}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.chips button{border:1px solid rgba(176,194,214,.5);background:rgba(188,217,245,.1);color:#f2f7ff;border-radius:12px;padding:14px 0;font-size:17px;font-weight:800}
+label{display:block;font-size:13px;color:#bcd9f5;margin-bottom:10px}
+label:last-child{margin-bottom:0}
+input[type=number],input[type=text],input[type=password],select{width:100%;margin-top:6px;background:#0a2144;border:1px solid rgba(176,194,214,.5);color:#f2f7ff;border-radius:10px;padding:12px;font-size:16px}
+input[type=range]{width:100%;margin-top:10px}
+.feedback{color:#bcd9f5;font-size:13px;min-height:18px;margin:10px 0 0}
+.est{color:#bcd9f5;font-size:13px;margin:8px 0 0}
+.est b{color:#f2f7ff}
+.sum-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(176,194,214,.15);font-size:15px}
+.sum-row:last-child{border-bottom:0}
+.sum-row span{color:#bcd9f5}
+.timer-big{font-size:44px;font-weight:800;text-align:center;margin:4px 0 14px;font-variant-numeric:tabular-nums}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.toggle{border:1px solid rgba(176,194,214,.5);background:rgba(188,217,245,.08);color:#f2f7ff;border-radius:12px;padding:13px 8px;font-size:14px;font-weight:700}
+.toggle[aria-pressed="true"]{background:#1f6fb8;border-color:#7fc0e8}
+.tag{font-size:11px;background:rgba(188,217,245,.15);border:1px solid rgba(176,194,214,.4);border-radius:20px;padding:2px 8px;letter-spacing:.05em}
+.celebration{position:sticky;top:64px;z-index:20;margin:12px auto 0;max-width:560px;background:linear-gradient(135deg,#0c2c58,#1f6fb8);border:2px solid #bcd9f5;border-radius:16px;padding:18px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.cel-kicker{font-size:22px;font-weight:800;letter-spacing:.1em}
+.cel-sub{color:#dbe9f8;margin-top:6px;font-size:14px}
+.notes p{font-size:14px;line-height:1.5;color:#dbe9f8}
+.notes code{word-break:break-all;background:rgba(0,0,0,.3);padding:2px 6px;border-radius:6px;font-size:12px}
+.fine{color:#8fa9c4!important;font-size:12px!important}
+#lockScreen{position:fixed;inset:0;z-index:50;background:#071426;display:flex;align-items:center;justify-content:center;padding:20px}
+#lockScreen[hidden]{display:none}
+.lock-card{width:100%;max-width:360px;background:rgba(8,30,64,.95);border:1px solid rgba(176,194,214,.4);border-radius:18px;padding:24px;text-align:center}
+.lock-card h1{font-size:22px}
+.lock-card p{color:#bcd9f5;font-size:14px}
+.lock-card input{text-align:center;font-size:22px;letter-spacing:.4em}
+.lock-card button{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="lockScreen" hidden>
+  <div class="lock-card">
+    <h1>Control locked</h1>
+    <p>Enter the 4-digit PIN to unlock the controls.</p>
+    <input type="password" id="pinEntry" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+    <button id="pinUnlock" class="btn primary">Unlock</button>
+    <p class="feedback" id="pinError" role="alert"></p>
+  </div>
+</div>
+<div id="app">
+<header>
+  <div>
+    <h1>Dashing All the Way</h1>
+    <p class="sub">LIVE CONTROL · MS36K</p>
+  </div>
+  <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
+</header>
+<div id="celebration" class="celebration" hidden>
+  <div class="cel-kicker" id="celKicker">GOAL REACHED!</div>
+  <div class="cel-sub" id="celSub"></div>
+</div>
+<main>
+  <section class="card">
+    <div class="sum-row"><span>Scene</span><b id="sumScene">Driving</b></div>
+    <div class="sum-row"><span>Deliveries</span><b id="sumCount">0</b></div>
+    <div class="sum-row"><span>Money</span><b id="sumMoney">$0.00 / $200</b></div>
+    <div class="sum-row"><span>Shift time</span><b id="sumTimer">0:00:00</b></div>
+    <div class="sum-row"><span>Active app</span><b id="sumApp">DoorDash</b></div>
+    <div class="sum-row"><span>Layers</span><b id="sumLayers">Snow off · Chat off · Map off · Phone off · Speedo off</b></div>
+  </section>
+
+  <section class="card">
+    <button id="plusBtn" class="big-plus" type="button">+1 Delivery</button>
+    <p class="hint" id="plusHint">Adds the DoorDash average ($10.00, estimated) to the money goal.</p>
+    <div class="row" style="margin-top:12px"><button id="minusBtn" class="btn ghost" type="button">Undo last delivery</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Active app</h2>
+    <div class="seg" id="appSeg">
+      <button type="button" data-app="doordash" aria-pressed="true">DoorDash</button>
+      <button type="button" data-app="ubereats" aria-pressed="false">Uber Eats</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Exact payout — <span id="payoutLabel">DoorDash</span></h2>
+    <div class="chips">
+      <button type="button" data-amount="5">$5</button>
+      <button type="button" data-amount="8">$8</button>
+      <button type="button" data-amount="10">$10</button>
+      <button type="button" data-amount="12">$12</button>
+      <button type="button" data-amount="15">$15</button>
+      <button type="button" data-amount="20">$20</button>
+    </div>
+    <form id="payoutForm">
+      <label>Custom amount ($)<input type="number" id="payoutAmount" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal"></label>
+      <button type="submit" class="btn primary">Add exact payout</button>
+    </form>
+    <p class="feedback" id="moneyFeedback" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>True-up totals</h2>
+    <p class="hint">Type what each app shows. Saving trues the total up to exact — the auto-added estimate for that app is cleared.</p>
+    <label>DoorDash total ($)<input type="number" id="ddTotal" min="0" step="0.01" value="0.00" inputmode="decimal"></label>
+    <label>Uber Eats total ($)<input type="number" id="ueTotal" min="0" step="0.01" value="0.00" inputmode="decimal"></label>
+    <p class="est" id="estLine"></p>
+    <p class="est" id="estDetail"></p>
+  </section>
+
+  <section class="card">
+    <h2>Averages &amp; goals</h2>
+    <p class="hint">Averages are what each +1 auto-adds. Marked estimated until trued up.</p>
+    <label>DoorDash average ($)<input type="number" id="ddAverage" min="0" step="0.01" value="10.00" inputmode="decimal"></label>
+    <label>Uber Eats average ($)<input type="number" id="ueAverage" min="0" step="0.01" value="10.00" inputmode="decimal"></label>
+    <label>Delivery goal<input type="number" id="goalInput" min="0" max="999" placeholder="—" inputmode="numeric"></label>
+    <label>Money goal ($)<input type="number" id="moneyGoalInput" min="0" step="any" value="200" inputmode="decimal"></label>
+  </section>
+
+  <section class="card">
+    <h2>Scene</h2>
+    <div class="seg" id="sceneSeg">
+      <button type="button" data-scene="driving" aria-pressed="true">Driving</button>
+      <button type="button" data-scene="starting" aria-pressed="false">Starting soon</button>
+      <button type="button" data-scene="parked" aria-pressed="false">Parked</button>
+      <button type="button" data-scene="wrap" aria-pressed="false">Wrap-up</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Status</h2>
+    <label>Status
+      <select id="statusSel">
+        <option>NOW DELIVERING</option>
+        <option>HEADING TO PICKUP</option>
+        <option>AT PICKUP</option>
+        <option>AT DROPOFF</option>
+        <option>WAITING FOR ORDERS</option>
+        <option>ON A BREAK</option>
+      </select>
+    </label>
+    <label>Route / now delivering
+      <input type="text" id="routeInput" value="New York City &amp; Northern New Jersey" maxlength="70">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Shift timer</h2>
+    <div class="timer-big" id="timerN">0:00:00</div>
+    <div class="row">
+      <button id="timerBtn" class="btn primary" type="button">Start shift</button>
+      <button id="timerReset" class="btn" type="button">Reset timer</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Layers &amp; speed</h2>
+    <div class="toggles">
+      <button type="button" class="toggle" data-layer="snow" aria-pressed="false">Snowfall</button>
+      <button type="button" class="toggle" data-layer="chat" aria-pressed="false">Chat</button>
+      <button type="button" class="toggle" data-layer="chatCompact" aria-pressed="true">Compact chat</button>
+      <button type="button" class="toggle" data-layer="map" aria-pressed="false">Map</button>
+      <button type="button" class="toggle" data-layer="phone" aria-pressed="false">Phone frame</button>
+      <button type="button" class="toggle" data-layer="speedo" aria-pressed="false">Speedometer</button>
+      <button type="button" class="toggle" data-layer="crop" aria-pressed="true">Crop guides</button>
+    </div>
+    <label>Speed (mph) — manual
+      <input type="range" id="speedRange" min="0" max="80" step="1" value="0">
+    </label>
+    <p class="hint" id="speedN">0 mph</p>
+  </section>
+
+  <section class="card">
+    <h2>Celebration</h2>
+    <button id="testCelebration" class="btn" type="button">Test celebration on overlay</button>
+    <p class="hint">Plays the goal celebration on the OBS overlay (and here).</p>
+  </section>
+
+  <section class="card">
+    <h2>Control PIN <span class="tag" id="pinState">Off</span></h2>
+    <p class="hint">Optional. When set, this page asks for the PIN before showing the controls. It keeps casual taps out — it is not real security.</p>
+    <label>New 4-digit PIN<input type="password" id="pinNew" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"></label>
+    <div class="row">
+      <button id="pinSet" class="btn" type="button">Set PIN</button>
+      <button id="pinRemove" class="btn ghost" type="button">Remove PIN</button>
+    </div>
+    <p class="feedback" id="pinFeedback"></p>
+  </section>
+
+  <section class="card">
+    <h2>Reset</h2>
+    <div class="row">
+      <button id="countReset" class="btn" type="button">Reset deliveries</button>
+      <button id="moneyReset" class="btn" type="button">Reset earnings</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="resetAll" class="btn danger" type="button">Reset everything</button>
+    </div>
+  </section>
+
+  <section class="card notes">
+    <h2>Setup</h2>
+    <p><b>OBS:</b> add a Browser Source, 1920×1080, with this URL:<br><code id="obsUrl">…</code></p>
+    <p><b>Phone:</b> open this page (the site root). Both pages read and write the same live state — taps here show on the overlay in a second or two.</p>
+    <p><b>Keyboard (OBS Interact):</b> + / − deliveries, 1–4 scenes, T timer, S snowfall, H show/hide the overlay panel.</p>
+    <p class="fine">Live sync runs on Firebase Realtime Database (free plan, test mode). The PIN is a soft lock, not security — anyone with the database address could read or write the state.</p>
+  </section>
+</main>
+</div>
+<script>
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+
+  /* Same shared state shape as overlay.html, synced at /dashing. */
+  function defaultState(){
+    return { scene:'driving', count:0, goal:0, elapsed:0, running:false, startedAt:0, snow:false, speed:0,
+      earnings:{ doordash:0, ubereats:0 }, estimated:{ doordash:0, ubereats:0 },
+      averages:{ doordash:1000, ubereats:1000 }, autoStack:[],
+      moneyGoal:20000, activeApp:'doordash',
+      celebratedDeliveries:{}, celebratedMoney:{},
+      layers:{chat:false,chatCompact:true,phone:false,map:false,speedo:false,crop:true,preview:false},
+      status:'NOW DELIVERING', route:'New York City & Northern New Jersey', pin:null };
+  }
+  var state = defaultState();
+  var fbReady=false, fbRef=null, applyingRemote=false, firstRemote=true, lastCelebrateAt=0;
+
+  function fmtMoney(cents){ return '$'+(cents/100).toFixed(2); }
+  function fmtGoalMoney(cents){ return cents%100===0 ? '$'+(cents/100) : fmtMoney(cents); }
+  function fmtTime(sec){
+    sec=Math.max(0,Math.floor(sec));
+    var h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60;
+    return h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  }
+  function combinedEarnings(){ return state.earnings.doordash+state.earnings.ubereats; }
+  function parseMoneyToCents(value){
+    var n=parseFloat(value);
+    if(!isFinite(n)||n<0) return 0;
+    return Math.round(n*100);
+  }
+  function currentElapsed(){
+    return state.elapsed + (state.running ? (Date.now()-state.startedAt)/1000 : 0);
+  }
+  function appName(app){ return app==='doordash' ? 'DoorDash' : 'Uber Eats'; }
+  function sceneLabel(scene){
+    return {driving:'Driving',starting:'Starting soon',parked:'Parked',wrap:'Wrap-up'}[scene]||scene;
+  }
+
+  /* ---------- rendering ---------- */
+  function renderSummary(){
+    $('sumScene').textContent=sceneLabel(state.scene);
+    $('sumCount').textContent = state.goal>0 ? state.count+' / '+state.goal : String(state.count);
+    $('sumMoney').textContent = fmtMoney(combinedEarnings()) +
+      (state.moneyGoal>0 ? ' / '+fmtGoalMoney(state.moneyGoal) : '');
+    $('sumTimer').textContent=fmtTime(currentElapsed());
+    $('sumApp').textContent=appName(state.activeApp);
+    var L=state.layers;
+    $('sumLayers').textContent =
+      'Snow '+(state.snow?'on':'off')+' · Chat '+(L.chat?'on':'off')+
+      ' · Map '+(L.map?'on':'off')+' · Phone '+(L.phone?'on':'off')+
+      ' · Speedo '+(L.speedo?'on':'off');
+  }
+  function renderCount(){
+    $('plusHint').textContent='Adds the '+appName(state.activeApp)+' average ('+
+      fmtMoney(state.averages[state.activeApp])+', estimated) to the money goal.';
+  }
+  function renderMoney(updateInputs){
+    var total=combinedEarnings();
+    var estTotal=state.estimated.doordash+state.estimated.ubereats;
+    $('estLine').innerHTML='Estimated (auto-added): <b>'+fmtMoney(estTotal)+
+      '</b> · Exact / typed: <b>'+fmtMoney(Math.max(0,total-estTotal))+'</b>';
+    $('estDetail').textContent='DoorDash est. '+fmtMoney(state.estimated.doordash)+' · exact '+
+      fmtMoney(Math.max(0,state.earnings.doordash-state.estimated.doordash))+
+      ' — Uber Eats est. '+fmtMoney(state.estimated.ubereats)+' · exact '+
+      fmtMoney(Math.max(0,state.earnings.ubereats-state.estimated.ubereats));
+    if(updateInputs){
+      if(document.activeElement!==$('ddTotal')) $('ddTotal').value=(state.earnings.doordash/100).toFixed(2);
+      if(document.activeElement!==$('ueTotal')) $('ueTotal').value=(state.earnings.ubereats/100).toFixed(2);
+    }
+  }
+  function renderTimer(){
+    $('timerN').textContent=fmtTime(currentElapsed());
+    $('sumTimer').textContent=fmtTime(currentElapsed());
+    $('timerBtn').textContent = state.running ? 'Pause' : (state.elapsed>0 ? 'Resume shift' : 'Start shift');
+  }
+  function renderApp(){
+    $('appSeg').querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-app')===state.activeApp ? 'true':'false');
+    });
+    $('payoutLabel').textContent=appName(state.activeApp);
+    renderCount();
+  }
+  function renderScenes(){
+    $('sceneSeg').querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-scene')===state.scene ? 'true':'false');
+    });
+  }
+  function renderLayers(){
+    document.querySelectorAll('.toggles button[data-layer]').forEach(function(b){
+      var key=b.getAttribute('data-layer');
+      var on = key==='snow' ? state.snow : !!state.layers[key];
+      b.setAttribute('aria-pressed', on ? 'true':'false');
+    });
+    if(document.activeElement!==$('speedRange')) $('speedRange').value=state.speed;
+    $('speedN').textContent=state.speed+' mph';
+  }
+  function renderStatus(){
+    if(document.activeElement!==$('statusSel')) $('statusSel').value=state.status;
+    if(document.activeElement!==$('routeInput')) $('routeInput').value=state.route;
+  }
+  function renderInputs(){
+    if(document.activeElement!==$('goalInput')) $('goalInput').value=state.goal>0?String(state.goal):'';
+    if(document.activeElement!==$('moneyGoalInput')) $('moneyGoalInput').value=(state.moneyGoal/100);
+    if(document.activeElement!==$('ddAverage')) $('ddAverage').value=(state.averages.doordash/100).toFixed(2);
+    if(document.activeElement!==$('ueAverage')) $('ueAverage').value=(state.averages.ubereats/100).toFixed(2);
+  }
+  function renderPin(){
+    $('pinState').textContent = state.pin ? 'On' : 'Off';
+  }
+  function renderAll(){
+    renderSummary(); renderCount(); renderMoney(true); renderTimer();
+    renderApp(); renderScenes(); renderLayers(); renderStatus(); renderInputs(); renderPin();
+  }
+
+  /* ---------- celebration banner ---------- */
+  var celTimer=0;
+  function showBanner(kind){
+    var kicker=$('celKicker'), sub=$('celSub');
+    if(kind==='both'){
+      kicker.textContent='BOTH GOALS';
+      sub.textContent=state.count+' deliveries · '+fmtMoney(combinedEarnings())+' earned — nice work, MS36K';
+    }else if(kind==='delivery'){
+      kicker.textContent='DELIVERY GOAL';
+      sub.textContent=state.count+(state.count===1?' delivery':' deliveries')+' — nice work, MS36K';
+    }else if(kind==='money'){
+      kicker.textContent='MONEY GOAL';
+      sub.textContent=fmtMoney(combinedEarnings())+' earned across DoorDash + Uber Eats';
+    }else{
+      kicker.textContent='TEST CELEBRATION';
+      sub.textContent='Preview — this is how it plays live';
+    }
+    $('celebration').hidden=false;
+    clearTimeout(celTimer);
+    celTimer=setTimeout(function(){ $('celebration').hidden=true; },4900);
+  }
+
+  /* ---------- Firebase sync ---------- */
+  function setSync(live, text){
+    $('syncDot').className='dot'+(live?' live':' off');
+    $('syncText').textContent=text;
+  }
+  function pushState(patch){
+    if(!fbReady||!fbRef||applyingRemote) return;
+    try{ fbRef.update(patch); }catch(e){ setSync(false,'Sync error'); }
+  }
+  function debouncePush(fn,ms){
+    var t=0;
+    return function(){ clearTimeout(t); t=setTimeout(fn,ms); };
+  }
+  var pushRouteDebounced=debouncePush(function(){ pushState({route:state.route}); },500);
+  var pushSpeedDebounced=debouncePush(function(){ pushState({speed:state.speed}); },300);
+
+  function checkDeliveryGoal(){
+    if(state.goal>0 && state.count>=state.goal && !state.celebratedDeliveries[state.goal]){
+      state.celebratedDeliveries[state.goal]=true;
+      return true;
+    }
+    return false;
+  }
+  function checkMoneyGoal(){
+    var total=combinedEarnings();
+    if(state.moneyGoal>0 && total>=state.moneyGoal && !state.celebratedMoney[state.moneyGoal]){
+      state.celebratedMoney[state.moneyGoal]=true;
+      return true;
+    }
+    return false;
+  }
+  function addDelivery(delta){
+    if(delta<0 && state.count===0) return;
+    state.count=Math.max(0,state.count+delta);
+    if(delta>0){
+      var app=state.activeApp, cents=state.averages[app];
+      state.earnings[app]+=cents;
+      state.estimated[app]+=cents;
+      state.autoStack.push({app:app,cents:cents});
+      renderMoney(true);
+      $('moneyFeedback').textContent='Delivery added: +'+fmtMoney(cents)+' estimated '+
+        appName(app)+' average. Combined '+fmtMoney(combinedEarnings())+
+        (state.moneyGoal>0 ? ' of '+fmtGoalMoney(state.moneyGoal)+' goal.' : '.');
+    }else if(delta<0){
+      var last=state.autoStack.pop();
+      if(last){
+        state.earnings[last.app]=Math.max(0,state.earnings[last.app]-last.cents);
+        state.estimated[last.app]=Math.max(0,state.estimated[last.app]-last.cents);
+        renderMoney(true);
+      }
+    }
+    renderSummary(); renderCount();
+    if(delta>0){
+      var hitDelivery=checkDeliveryGoal();
+      var hitMoney=checkMoneyGoal();
+      if(hitDelivery&&hitMoney) showBanner('both');
+      else if(hitDelivery) showBanner('delivery');
+      else if(hitMoney) showBanner('money');
+    }
+    pushState({count:state.count,earnings:state.earnings,estimated:state.estimated,autoStack:state.autoStack,celebratedDeliveries:state.celebratedDeliveries,celebratedMoney:state.celebratedMoney});
+  }
+  function addExact(cents){
+    if(cents<=0) return;
+    var name=appName(state.activeApp);
+    state.earnings[state.activeApp]+=cents;
+    renderMoney(true); renderSummary();
+    $('moneyFeedback').textContent='Added exact '+fmtMoney(cents)+' to '+name+' ('+
+      fmtMoney(state.earnings[state.activeApp])+'). Combined '+fmtMoney(combinedEarnings())+
+      (state.moneyGoal>0 ? ' of '+fmtGoalMoney(state.moneyGoal)+' goal.' : '.');
+    if(checkMoneyGoal()) showBanner('money');
+    pushState({earnings:state.earnings,celebratedMoney:state.celebratedMoney});
+  }
+  function toggleTimer(){
+    if(state.running){
+      state.elapsed=currentElapsed(); state.running=false;
+    }else{
+      state.startedAt=Date.now(); state.running=true;
+    }
+    renderTimer();
+    pushState({elapsed:state.elapsed,running:state.running,startedAt:state.startedAt});
+  }
+
+  /* ---------- event handlers ---------- */
+  $('plusBtn').addEventListener('click',function(){ addDelivery(1); });
+  $('minusBtn').addEventListener('click',function(){ addDelivery(-1); });
+  $('countReset').addEventListener('click',function(){
+    state.count=0; state.celebratedDeliveries={};
+    renderSummary();
+    pushState({count:0,celebratedDeliveries:state.celebratedDeliveries});
+  });
+  $('appSeg').addEventListener('click',function(e){
+    var btn=e.target.closest('button[data-app]'); if(!btn) return;
+    state.activeApp=btn.getAttribute('data-app');
+    renderApp(); renderSummary();
+    pushState({activeApp:state.activeApp});
+  });
+  document.querySelector('.chips').addEventListener('click',function(e){
+    var btn=e.target.closest('button[data-amount]'); if(!btn) return;
+    addExact(Math.round(parseFloat(btn.getAttribute('data-amount'))*100));
+  });
+  $('payoutForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var amountInput=$('payoutAmount');
+    var cents=parseMoneyToCents(amountInput.value);
+    if(cents<=0){
+      $('moneyFeedback').textContent='Enter a payout amount first — for example 12.50.';
+      amountInput.focus();
+      return;
+    }
+    addExact(cents);
+    amountInput.value='';
+    amountInput.blur();
+  });
+  [['doordash','ddTotal'],['ubereats','ueTotal']].forEach(function(cfg){
+    var app=cfg[0], input=$(cfg[1]);
+    input.addEventListener('input',function(){
+      state.earnings[app]=parseMoneyToCents(input.value);
+      renderMoney(false); renderSummary();
+      pushState({earnings:state.earnings});
+    });
+    input.addEventListener('change',function(){
+      state.earnings[app]=parseMoneyToCents(input.value);
+      state.estimated[app]=0;
+      state.autoStack=state.autoStack.filter(function(en){return en.app!==app;});
+      renderMoney(true); renderSummary();
+      $('moneyFeedback').textContent=appName(app)+' total trued up to exact '+fmtMoney(state.earnings[app])+
+        '. Combined '+fmtMoney(combinedEarnings())+
+        (state.moneyGoal>0 ? ' of '+fmtGoalMoney(state.moneyGoal)+' goal.' : '.');
+      if(checkMoneyGoal()) showBanner('money');
+      pushState({earnings:state.earnings,estimated:state.estimated,autoStack:state.autoStack,celebratedMoney:state.celebratedMoney});
+    });
+  });
+  [['doordash','ddAverage'],['ubereats','ueAverage']].forEach(function(cfg){
+    var input=$(cfg[1]);
+    input.addEventListener('input',function(){
+      state.averages[cfg[0]]=parseMoneyToCents(input.value);
+      renderCount();
+      pushState({averages:state.averages});
+    });
+    input.addEventListener('change',function(){
+      state.averages[cfg[0]]=parseMoneyToCents(input.value);
+      input.value=(state.averages[cfg[0]]/100).toFixed(2);
+      renderCount();
+      pushState({averages:state.averages});
+    });
+  });
+  $('goalInput').addEventListener('input',function(e){
+    state.goal=Math.max(0,parseInt(e.target.value,10)||0);
+    renderSummary();
+    pushState({goal:state.goal});
+  });
+  $('goalInput').addEventListener('change',function(){
+    if(checkDeliveryGoal()) showBanner('delivery');
+    renderSummary();
+    pushState({goal:state.goal,celebratedDeliveries:state.celebratedDeliveries});
+  });
+  $('moneyGoalInput').addEventListener('input',function(){
+    state.moneyGoal=parseMoneyToCents($('moneyGoalInput').value);
+    renderSummary();
+    pushState({moneyGoal:state.moneyGoal});
+  });
+  $('moneyGoalInput').addEventListener('change',function(){
+    state.moneyGoal=parseMoneyToCents($('moneyGoalInput').value);
+    renderSummary();
+    if(checkMoneyGoal()) showBanner('money');
+    pushState({moneyGoal:state.moneyGoal,celebratedMoney:state.celebratedMoney});
+  });
+  $('sceneSeg').addEventListener('click',function(e){
+    var btn=e.target.closest('button[data-scene]'); if(!btn) return;
+    state.scene=btn.getAttribute('data-scene');
+    renderScenes(); renderSummary();
+    pushState({scene:state.scene});
+  });
+  $('statusSel').addEventListener('change',function(){
+    state.status=$('statusSel').value;
+    pushState({status:state.status});
+  });
+  $('routeInput').addEventListener('input',function(){
+    state.route=$('routeInput').value.trim()||'New York City & Northern New Jersey';
+    pushRouteDebounced();
+  });
+  $('timerBtn').addEventListener('click',toggleTimer);
+  $('timerReset').addEventListener('click',function(){
+    state.elapsed=0; state.running=false; state.startedAt=0;
+    renderTimer();
+    pushState({elapsed:0,running:false,startedAt:0});
+  });
+  document.querySelector('.toggles').addEventListener('click',function(e){
+    var btn=e.target.closest('button[data-layer]'); if(!btn) return;
+    var key=btn.getAttribute('data-layer');
+    if(key==='snow'){
+      state.snow=!state.snow;
+      pushState({snow:state.snow});
+    }else{
+      state.layers[key]=!state.layers[key];
+      pushState({layers:state.layers});
+    }
+    renderLayers(); renderSummary();
+  });
+  $('speedRange').addEventListener('input',function(e){
+    state.speed=parseInt(e.target.value,10)||0;
+    $('speedN').textContent=state.speed+' mph';
+    pushSpeedDebounced();
+  });
+  $('speedRange').addEventListener('change',function(){
+    pushState({speed:state.speed});
+  });
+  $('testCelebration').addEventListener('click',function(){
+    var at=Date.now();
+    lastCelebrateAt=at;
+    showBanner('test');
+    if(fbReady&&fbRef) fbRef.update({celebrate:{kind:'test',at:at}});
+  });
+  $('moneyReset').addEventListener('click',function(){
+    state.earnings.doordash=0; state.earnings.ubereats=0;
+    state.estimated.doordash=0; state.estimated.ubereats=0;
+    state.autoStack=[]; state.celebratedMoney={};
+    renderMoney(true); renderSummary();
+    $('moneyFeedback').textContent='Earnings reset. DoorDash and Uber Eats totals are back to $0.00.';
+    pushState({earnings:state.earnings,estimated:state.estimated,autoStack:state.autoStack,celebratedMoney:state.celebratedMoney});
+  });
+  $('resetAll').addEventListener('click',function(){
+    if(!window.confirm('Reset everything for a new shift? Deliveries, earnings, timer, scene, speed and goals go back to defaults. The PIN stays as-is.')) return;
+    var d=defaultState(); d.pin=state.pin;
+    state=d;
+    renderAll();
+    pushState(d);
+  });
+
+  /* ---------- control PIN (soft lock, default off) ---------- */
+  function checkLock(){
+    var locked = !!state.pin && sessionStorage.getItem('dashingUnlocked')!==state.pin;
+    $('lockScreen').hidden=!locked;
+    $('app').style.display=locked?'none':'';
+    if(locked) $('pinEntry').value='';
+  }
+  $('pinUnlock').addEventListener('click',function(){
+    if($('pinEntry').value===state.pin){
+      sessionStorage.setItem('dashingUnlocked',state.pin);
+      $('pinError').textContent='';
+      checkLock();
+    }else{
+      $('pinError').textContent='Wrong PIN — try again.';
+      $('pinEntry').value=''; $('pinEntry').focus();
+    }
+  });
+  $('pinEntry').addEventListener('keydown',function(e){
+    if(e.key==='Enter') $('pinUnlock').click();
+  });
+  $('pinSet').addEventListener('click',function(){
+    var v=$('pinNew').value.trim();
+    if(!/^\d{4}$/.test(v)){
+      $('pinFeedback').textContent='Enter exactly 4 digits.';
+      return;
+    }
+    state.pin=v;
+    sessionStorage.setItem('dashingUnlocked',v);
+    $('pinNew').value='';
+    $('pinFeedback').textContent='PIN set. This page will ask for it on next load.';
+    renderPin();
+    pushState({pin:v});
+  });
+  $('pinRemove').addEventListener('click',function(){
+    state.pin=null;
+    sessionStorage.removeItem('dashingUnlocked');
+    $('pinFeedback').textContent='PIN removed.';
+    renderPin(); checkLock();
+    pushState({pin:null});
+  });
+
+  /* ---------- remote state ---------- */
+  function applyRemote(v){
+    if(!v||typeof v!=='object') return;
+    var prevDel=state.celebratedDeliveries||{}, prevMoney=state.celebratedMoney||{};
+    var first=firstRemote; firstRemote=false;
+    applyingRemote=true;
+    state.scene=v.scene||'driving';
+    state.count=(typeof v.count==='number')?v.count:0;
+    state.goal=(typeof v.goal==='number')?v.goal:0;
+    state.elapsed=(typeof v.elapsed==='number')?v.elapsed:0;
+    state.running=!!v.running;
+    state.startedAt=(typeof v.startedAt==='number')?v.startedAt:0;
+    state.snow=!!v.snow;
+    state.speed=(typeof v.speed==='number')?v.speed:0;
+    state.earnings=v.earnings||{doordash:0,ubereats:0};
+    state.estimated=v.estimated||{doordash:0,ubereats:0};
+    state.averages=v.averages||{doordash:1000,ubereats:1000};
+    state.autoStack=v.autoStack||[];
+    state.moneyGoal=(typeof v.moneyGoal==='number')?v.moneyGoal:20000;
+    state.activeApp=v.activeApp||'doordash';
+    state.layers=v.layers||{chat:false,chatCompact:true,phone:false,map:false,speedo:false,crop:true,preview:false};
+    state.status=v.status||'NOW DELIVERING';
+    state.route=v.route||'New York City & Northern New Jersey';
+    state.pin=(v.pin!=null)?v.pin:null;
+    state.celebratedDeliveries=v.celebratedDeliveries||{};
+    state.celebratedMoney=v.celebratedMoney||{};
+    renderAll();
+    checkLock();
+    applyingRemote=false;
+    if(!first){
+      var hitD=false, hitM=false;
+      Object.keys(state.celebratedDeliveries).forEach(function(k){ if(!prevDel[k]) hitD=true; });
+      Object.keys(state.celebratedMoney).forEach(function(k){ if(!prevMoney[k]) hitM=true; });
+      if(hitD&&hitM) showBanner('both');
+      else if(hitD) showBanner('delivery');
+      else if(hitM) showBanner('money');
+    }
+    if(v.celebrate&&v.celebrate.at&&v.celebrate.at>lastCelebrateAt){
+      lastCelebrateAt=v.celebrate.at;
+      if(!first) showBanner(v.celebrate.kind||'test');
+    }
+  }
+
+  /* ---------- init ---------- */
+  var base=location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/,'');
+  $('obsUrl').textContent=base+'overlay.html';
+  renderAll();
+  setInterval(renderTimer,500);
+  try{
+    if(window.firebase&&window.DASHING_FIREBASE_CONFIG){
+      firebase.initializeApp(window.DASHING_FIREBASE_CONFIG);
+      fbRef=firebase.database().ref('/dashing');
+      fbReady=true;
+      setSync(false,'Connecting…');
+      fbRef.on('value',function(snap){
+        var v=snap.val();
+        if(!v){ fbRef.set(defaultState()); setSync(true,'Live'); return; }
+        setSync(true,'Live');
+        applyRemote(v);
+      },function(){
+        setSync(false,'Offline');
+      });
+    }else{
+      setSync(false,'Offline');
+    }
+  }catch(e){
+    setSync(false,'Offline');
+  }
+})();
+</script>
+</body>
+</html>
