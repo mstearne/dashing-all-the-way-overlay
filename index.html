@@ -52,6 +52,9 @@ input[type=range]{width:100%;margin-top:10px}
 .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .toggle{border:1px solid rgba(176,194,214,.5);background:rgba(188,217,245,.08);color:#f2f7ff;border-radius:12px;padding:13px 8px;font-size:14px;font-weight:700}
 .toggle[aria-pressed="true"]{background:#1f6fb8;border-color:#7fc0e8}
+.mode-toggle{width:100%;min-height:56px;margin-bottom:10px;font-size:17px;border-width:2px}
+.mode-toggle[aria-pressed="true"]{background:#a31621;border-color:#f2f7ff;box-shadow:0 0 0 2px rgba(188,217,245,.35)}
+.mode-hint{margin:0 0 14px}
 .tag{font-size:11px;background:rgba(188,217,245,.15);border:1px solid rgba(176,194,214,.4);border-radius:20px;padding:2px 8px;letter-spacing:.05em}
 .celebration{position:sticky;top:64px;z-index:20;margin:12px auto 0;max-width:560px;background:linear-gradient(135deg,#0c2c58,#1f6fb8);border:2px solid #bcd9f5;border-radius:16px;padding:18px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cel-kicker{font-size:22px;font-weight:800;letter-spacing:.1em}
@@ -93,6 +96,7 @@ input[type=range]{width:100%;margin-top:10px}
 <main>
   <section class="card">
     <div class="sum-row"><span>Scene</span><b id="sumScene">Driving</b></div>
+    <div class="sum-row"><span>Mode</span><b id="sumMode">Deliveries</b></div>
     <div class="sum-row"><span>Deliveries</span><b id="sumCount">0</b></div>
     <div class="sum-row"><span>Money</span><b id="sumMoney">$0.00 / $200</b></div>
     <div class="sum-row"><span>Shift time</span><b id="sumTimer">0:00:00</b></div>
@@ -187,6 +191,8 @@ input[type=range]{width:100%;margin-top:10px}
 
   <section class="card">
     <h2>Layers &amp; speed</h2>
+    <button type="button" class="toggle mode-toggle" id="generalDrivingToggle" aria-pressed="false">General driving mode: OFF</button>
+    <p class="hint mode-hint" id="generalDrivingHint">Delivery mode is showing — counter, now-delivering card and money goal are on the overlay.</p>
     <div class="toggles">
       <button type="button" class="toggle" data-layer="snow" aria-pressed="false">Snowfall</button>
       <button type="button" class="toggle" data-layer="chat" aria-pressed="false">Chat</button>
@@ -234,7 +240,7 @@ input[type=range]{width:100%;margin-top:10px}
     <h2>Setup</h2>
     <p><b>OBS:</b> add a Browser Source, 1920×1080, with this URL:<br><code id="obsUrl">…</code></p>
     <p><b>Phone:</b> open this page (the site root). Both pages read and write the same live state — taps here show on the overlay in a second or two.</p>
-    <p><b>Keyboard (OBS Interact):</b> + / − deliveries, 1–4 scenes, T timer, S snowfall, H show/hide the overlay panel.</p>
+    <p><b>Keyboard (OBS Interact):</b> + / − deliveries, 1–4 scenes, T timer, S snowfall, G general driving mode, H show/hide the overlay panel.</p>
     <p class="fine">Live sync runs on Firebase Realtime Database (free plan, test mode). The PIN is a soft lock, not security — anyone with the database address could read or write the state.</p>
   </section>
 </main>
@@ -247,6 +253,7 @@ input[type=range]{width:100%;margin-top:10px}
   /* Same shared state shape as overlay.html, synced at /dashing. */
   function defaultState(){
     return { scene:'driving', count:0, goal:0, elapsed:0, running:false, startedAt:0, snow:false, speed:0,
+      generalDriving:false,
       earnings:{ doordash:0, ubereats:0 }, estimated:{ doordash:0, ubereats:0 },
       averages:{ doordash:1000, ubereats:1000 }, autoStack:[],
       moneyGoal:20000, activeApp:'doordash',
@@ -281,6 +288,7 @@ input[type=range]{width:100%;margin-top:10px}
   /* ---------- rendering ---------- */
   function renderSummary(){
     $('sumScene').textContent=sceneLabel(state.scene);
+    $('sumMode').textContent=state.generalDriving ? 'General driving' : 'Deliveries';
     $('sumCount').textContent = state.goal>0 ? state.count+' / '+state.goal : String(state.count);
     $('sumMoney').textContent = fmtMoney(combinedEarnings()) +
       (state.moneyGoal>0 ? ' / '+fmtGoalMoney(state.moneyGoal) : '');
@@ -336,6 +344,15 @@ input[type=range]{width:100%;margin-top:10px}
     if(document.activeElement!==$('speedRange')) $('speedRange').value=state.speed;
     $('speedN').textContent=state.speed+' mph';
   }
+  function renderGeneralDriving(){
+    var on=!!state.generalDriving;
+    var btn=$('generalDrivingToggle');
+    btn.setAttribute('aria-pressed', on ? 'true':'false');
+    btn.textContent='General driving mode: '+(on?'ON':'OFF');
+    $('generalDrivingHint').textContent=on
+      ? 'General driving is ON — the center-bottom map replaces the delivery counter, now-delivering card and money goal on the overlay.'
+      : 'Delivery mode is showing — counter, now-delivering card and money goal are on the overlay.';
+  }
   function renderStatus(){
     if(document.activeElement!==$('statusSel')) $('statusSel').value=state.status;
     if(document.activeElement!==$('routeInput')) $('routeInput').value=state.route;
@@ -351,7 +368,7 @@ input[type=range]{width:100%;margin-top:10px}
   }
   function renderAll(){
     renderSummary(); renderCount(); renderMoney(true); renderTimer();
-    renderApp(); renderScenes(); renderLayers(); renderStatus(); renderInputs(); renderPin();
+    renderApp(); renderScenes(); renderLayers(); renderGeneralDriving(); renderStatus(); renderInputs(); renderPin();
   }
 
   /* ---------- celebration banner ---------- */
@@ -563,6 +580,11 @@ input[type=range]{width:100%;margin-top:10px}
     renderTimer();
     pushState({elapsed:0,running:false,startedAt:0});
   });
+  $('generalDrivingToggle').addEventListener('click',function(){
+    state.generalDriving=!state.generalDriving;
+    renderGeneralDriving(); renderSummary();
+    pushState({generalDriving:state.generalDriving});
+  });
   document.querySelector('.toggles').addEventListener('click',function(e){
     var btn=e.target.closest('button[data-layer]'); if(!btn) return;
     var key=btn.getAttribute('data-layer');
@@ -598,7 +620,7 @@ input[type=range]{width:100%;margin-top:10px}
     pushState({earnings:state.earnings,estimated:state.estimated,autoStack:state.autoStack,celebratedMoney:state.celebratedMoney});
   });
   $('resetAll').addEventListener('click',function(){
-    if(!window.confirm('Reset everything for a new shift? Deliveries, earnings, timer, scene, speed and goals go back to defaults. The PIN stays as-is.')) return;
+    if(!window.confirm('Reset everything for a new shift? Deliveries, earnings, timer, scene, general driving mode, speed and goals go back to defaults. The PIN stays as-is.')) return;
     var d=defaultState(); d.pin=state.pin;
     state=d;
     renderAll();
@@ -660,6 +682,7 @@ input[type=range]{width:100%;margin-top:10px}
     state.startedAt=(typeof v.startedAt==='number')?v.startedAt:0;
     state.snow=!!v.snow;
     state.speed=(typeof v.speed==='number')?v.speed:0;
+    state.generalDriving=!!v.generalDriving;
     state.earnings=v.earnings||{doordash:0,ubereats:0};
     state.estimated=v.estimated||{doordash:0,ubereats:0};
     state.averages=v.averages||{doordash:1000,ubereats:1000};

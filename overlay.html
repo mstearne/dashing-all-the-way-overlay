@@ -218,9 +218,9 @@
   .stage.scene-wrap .center-wrap{display:flex}
   .stage.scene-parked .center-parked{display:flex}
   .stage.scene-starting .chat,.stage.scene-starting .phone,.stage.scene-starting .bottombar,
-  .stage.scene-starting .map,.stage.scene-starting .speedo,
+  .stage.scene-starting .map,.stage.scene-starting .center-map,.stage.scene-starting .speedo,
   .stage.scene-wrap .chat,.stage.scene-wrap .phone,.stage.scene-wrap .bottombar,
-  .stage.scene-wrap .map,.stage.scene-wrap .speedo{display:none}
+  .stage.scene-wrap .map,.stage.scene-wrap .center-map,.stage.scene-wrap .speedo{display:none}
   /* live map slot */
   .map{
     position:absolute;right:2cqw;top:1.9cqw;width:23cqw;height:14.5cqw;z-index:4;
@@ -235,6 +235,24 @@
     text-shadow:0 1px 4px rgba(0,0,0,.7)}
   .stage.no-preview .map-place{display:block}
   .map-dot{animation:pulse 1.8s ease-in-out infinite}
+
+  /* General-driving center map: exactly replaces the bottom delivery
+     bar (x 656-1264, y 896-1080 on the 1920x1080 canvas), so it stays
+     inside the vertical crop. The body is the capture placeholder. */
+  .center-map{
+    position:absolute;left:50%;transform:translateX(-50%);bottom:0;
+    width:31.66cqw;height:9.6cqw;z-index:5;
+    background:rgba(6,22,48,.5);border:.14cqw solid rgba(176,194,214,.55);
+    border-bottom:0;border-radius:1.1cqw 1.1cqw 0 0;
+    overflow:hidden;display:none;flex-direction:column;backdrop-filter:blur(3px);
+  }
+  .stage.no-preview .center-map{background:rgba(6,22,48,.14);backdrop-filter:none}
+  .center-map .panel-head{padding:.55cqw .95cqw}
+  .center-map .map-place{padding:.7cqw 1cqw}
+  .stage.general-driving .bottombar{display:none}
+  .stage.general-driving .center-map{display:flex}
+  .stage.scene-starting.general-driving .center-map,
+  .stage.scene-wrap.general-driving .center-map{display:none}
 
   /* speedometer */
   .speedo{
@@ -376,7 +394,7 @@
     <div class="keys"><kbd>H</kbd> hide/show controls &nbsp; <kbd>+</kbd>/<kbd>−</kbd> deliveries &nbsp;
       <kbd>S</kbd> snowfall &nbsp; <kbd>1</kbd> Driving &nbsp; <kbd>2</kbd> Starting soon &nbsp;
       <kbd>3</kbd> Parked &nbsp; <kbd>4</kbd> Wrap-up &nbsp; <kbd>T</kbd> shift timer &nbsp;
-      <kbd>Esc</kbd> exit OBS mode</div>
+      <kbd>G</kbd> general driving &nbsp; <kbd>Esc</kbd> exit OBS mode</div>
   </div>
 
   <div class="stage-shell">
@@ -522,6 +540,29 @@
         </div>
       </div>
 
+      <div class="center-map" id="centerMapPanel" aria-label="General driving center map">
+        <div class="panel-head">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11Z" stroke="#bcd9f5" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="#bcd9f5"/></svg>
+          LIVE MAP <span class="tag">GENERAL DRIVING</span>
+        </div>
+        <div class="map-body">
+          <svg class="map-demo" viewBox="0 0 608 140" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="608" height="140" fill="#e6edf5"/>
+            <path d="M382 0 C410 42 398 88 430 140 L608 140 L608 0 Z" fill="#b9d2dc"/>
+            <path d="M0 34h382M0 72h398M0 110h414M72 0v140M164 0v140M256 0v140M338 0v140" stroke="#ffffff" stroke-width="9"/>
+            <path d="M478 0v140M548 0v140M442 42h166M436 94h172" stroke="#ffffff" stroke-width="8"/>
+            <path d="M54 116 C150 92 214 104 304 72 C382 44 452 50 548 24" fill="none"
+              stroke="#a31621" stroke-width="5" stroke-dasharray="11 8" stroke-linecap="round"/>
+            <circle cx="54" cy="116" r="8" fill="#0d3263" stroke="#fff" stroke-width="3.5"/>
+            <circle class="map-dot" cx="304" cy="72" r="16" fill="rgba(163,22,33,.25)"/>
+            <circle cx="304" cy="72" r="9" fill="#a31621" stroke="#fff" stroke-width="3.5"/>
+            <text x="26" y="28" font-family="Archivo,sans-serif" font-size="14" font-weight="800" letter-spacing="3" fill="#2c4a6e">NEW JERSEY</text>
+            <text x="472" y="28" font-family="Archivo,sans-serif" font-size="14" font-weight="800" letter-spacing="3" fill="#2c4a6e">NEW YORK</text>
+          </svg>
+          <p class="map-place">Your maps app / location-share source sits behind this frame.</p>
+        </div>
+      </div>
+
       <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
       <div class="celebration" id="celebration" role="status" aria-live="polite">
         <div class="box">
@@ -604,6 +645,8 @@
           <span><b>Phone PiP</b><small>Delivery-app view</small></span></label>
         <label class="toggle"><input type="checkbox" id="tglMap">
           <span><b>Live map slot</b><small>Location-share frame</small></span></label>
+        <label class="toggle"><input type="checkbox" id="tglGeneralDriving">
+          <span><b>General driving mode</b><small>Center map replaces delivery bar (G)</small></span></label>
         <label class="toggle"><input type="checkbox" id="tglSpeedo">
           <span><b>Speedometer</b><small>Speed gauge</small></span></label>
         <label class="toggle"><input type="checkbox" id="tglSnow">
@@ -682,9 +725,9 @@
       <li><b>Front-of-car camera (bottom layer, full-screen):</b> a phone mounted on the dash or windshield, fed into OBS as a video source via OBS Camera or EpocCam. VDO.Ninja is a free browser-based alternative — open its camera link on the phone and add the view link as a Browser Source.</li>
       <li><b>Delivery-app phone view:</b> a second phone mounted where you can see it, showing the delivery app, fed into OBS the same way and cropped into the phone frame (position below). Only one phone? Mirror its screen to the laptop instead and crop that capture into the frame.</li>
       <li><b>Chat:</b> add a StreamElements or Streamlabs chat widget as an OBS Browser Source, sized to the chat frame below (compact 460×200 by default; turn Compact chat off in Layers for the full-size frame and resize the widget to match).</li>
-      <li><b>Live map &amp; speedometer:</b> this overlay page is static and does not track GPS itself. Feed the slots live data from the phone’s GPS: add a live location-share link (for example Google Maps location sharing) as another Browser Source behind the map frame, and a GPS speed app capture behind the gauge — or just move the needle with the slider above. Remember the map shows your exact location in real time, so only share while streaming and turn sharing off when you park for the night.</li>
+      <li><b>Live map &amp; speedometer:</b> this overlay page is static and does not track GPS itself. Feed the slots live data from the phone’s GPS: add a live location-share link (for example Google Maps location sharing) as another Browser Source behind the map frame, and a GPS speed app capture behind the gauge — or just move the needle with the slider above. For general driving, turn on <b>General driving mode</b> (or press <kbd>G</kbd>): the delivery bar is replaced by the center-bottom map frame, sized for an OBS window capture of your maps app. Remember the map shows your exact location in real time, so only share while streaming and turn sharing off when you park for the night.</li>
       <li><b>This overlay (top layer):</b> add this page as an OBS Browser Source at 1920×1080, then press <kbd>H</kbd> in its Interact window — preview turns off, controls disappear, and the background goes transparent so your sources show through the frames. Or download the transparent PNG below and add it as an Image source.</li>
-      <li><b>Mid-stream control:</b> press <kbd>H</kbd> to hide the panel, then run the overlay by keyboard from the focused Interact window — <kbd>+</kbd>/<kbd>−</kbd> deliveries, <kbd>S</kbd> snowfall, <kbd>1</kbd>–<kbd>4</kbd> scenes, <kbd>T</kbd> shift timer — with no need to bring the panel back on stream.</li>
+      <li><b>Mid-stream control:</b> press <kbd>H</kbd> to hide the panel, then run the overlay by keyboard from the focused Interact window — <kbd>+</kbd>/<kbd>−</kbd> deliveries, <kbd>S</kbd> snowfall, <kbd>1</kbd>–<kbd>4</kbd> scenes, <kbd>T</kbd> shift timer, <kbd>G</kbd> general driving mode — with no need to bring the panel back on stream.</li>
       <li><b>Goals &amp; money:</b> the bottom bar shows the delivery goal and the combined money goal (DoorDash + Uber Eats, with the split) side by side, inside the vertical crop. No typing while driving: each <kbd>+</kbd> automatically adds the active app’s average payout (set both averages in the panel) to that app’s total as estimated money — just switch the active app toggle when you switch apps. Bring the panel up to true each total up to the exact figure that app shows, or quick-add an exact payout. Hitting either goal plays a one-time confetti, star and snowflake celebration over the road view, even with the panel hidden; use <b>Test celebration</b> in the panel to preview it before going live. Resetting the counter or earnings, or setting a new goal, re-arms it.</li>
       <li><b>Vertical viewers, no switching:</b> stream once in 16:9 and there is nothing to change mid-stream. YouTube's vertical copy center-crops this same feed, keeping only the middle ~608px of the 1920px width. The wordmark, LIVE row, chat, delivery counter and “now delivering” card all live inside that strip, so vertical viewers still see the road ahead, your status and the chat. The map, phone PiP and speedometer sit outside the crop as widescreen extras — vertical viewers simply don't see them. Use the crop guide toggle above to preview exactly what survives; the guide itself never appears in the OBS output.</li>
     </ol>
@@ -695,6 +738,7 @@
       <div class="coord"><b>PHONE / APP PiP</b><code>x 1644 · y 552 · w 238 · h 492</code><br>Portrait crop of the delivery-app phone.</div>
       <div class="coord"><b>CHAT (COMPACT)</b><code>x 730 · y 680 · w 460 · h 200</code><br>Chat widget behind the frame; header stays on top. Inside the vertical crop. Full-size chat: <code>x 677 · y 625 · w 566 · h 259</code>.</div>
       <div class="coord"><b>LIVE MAP</b><code>x 1440 · y 36 · w 442 · h 278</code><br>Location-share Browser Source behind the frame.</div>
+      <div class="coord"><b>CENTER MAP (GENERAL DRIVING)</b><code>x 656 · y 896 · w 608 · h 184</code><br>Maps-app window capture behind the frame; replaces the delivery bar and stays inside the vertical crop.</div>
       <div class="coord"><b>SPEEDOMETER</b><code>x 38 · y 825 · w 219 · h 219</code><br>GPS speed app capture behind the gauge ring.</div>
       <div class="coord"><b>VERTICAL CROP (SHORTS)</b><code>x 656 – 1264 · full height</code><br>Center strip vertical viewers keep — chat and status card are inside it.</div>
     </div>
@@ -722,6 +766,7 @@
      is a new goal and can celebrate again. */
   function defaultState(){
     return { scene:'driving', count:0, goal:0, elapsed:0, running:false, startedAt:0, snow:false, speed:0,
+      generalDriving:false,
       earnings:{ doordash:0, ubereats:0 }, estimated:{ doordash:0, ubereats:0 },
       averages:{ doordash:1000, ubereats:1000 }, autoStack:[],
       moneyGoal:20000, activeApp:'doordash',
@@ -775,6 +820,16 @@
     stage.classList.toggle('show-crop',!!L.crop);
     syncPreview();
   }
+  function applyGeneralDriving(){
+    stage.classList.toggle('general-driving',!!state.generalDriving);
+    var tgl=document.getElementById('tglGeneralDriving');
+    if(tgl) tgl.checked=!!state.generalDriving;
+  }
+  function setGeneralDriving(on){
+    state.generalDriving=!!on;
+    applyGeneralDriving();
+    pushState({generalDriving:state.generalDriving});
+  }
   function applyRemote(v){
     if(!v||typeof v!=='object') return;
     var prevDel=state.celebratedDeliveries||{}, prevMoney=state.celebratedMoney||{};
@@ -788,6 +843,7 @@
     state.startedAt=(typeof v.startedAt==='number')?v.startedAt:0;
     state.snow=!!v.snow;
     state.speed=(typeof v.speed==='number')?v.speed:0;
+    state.generalDriving=!!v.generalDriving;
     state.earnings=v.earnings||{doordash:0,ubereats:0};
     state.estimated=v.estimated||{doordash:0,ubereats:0};
     state.averages=v.averages||{doordash:1000,ubereats:1000};
@@ -804,7 +860,7 @@
     syncCount();
     var ddF=document.activeElement===ddTotal, ueF=document.activeElement===ueTotal;
     syncMoney(!(ddF||ueF));
-    syncTimer(); syncSpeed(); applyLayers();
+    syncTimer(); syncSpeed(); applyLayers(); applyGeneralDriving();
     if(document.activeElement!==statusSel) statusSel.value=state.status;
     document.getElementById('statusK').textContent=state.status;
     if(document.activeElement!==routeInput) routeInput.value=state.route;
@@ -1348,6 +1404,8 @@
     setSnow(e.target.checked);});
   document.getElementById('tglMap').addEventListener('change',function(e){
     state.layers.map=e.target.checked; applyLayers(); pushState({layers:state.layers});});
+  document.getElementById('tglGeneralDriving').addEventListener('change',function(e){
+    setGeneralDriving(e.target.checked);});
   document.getElementById('tglSpeedo').addEventListener('change',function(e){
     state.layers.speedo=e.target.checked; applyLayers(); pushState({layers:state.layers});});
   document.getElementById('tglCrop').addEventListener('change',function(e){
@@ -1449,6 +1507,7 @@
     else if(key==='+'||key==='='){ addDelivery(1); }
     else if(key==='-'||key==='_'){ addDelivery(-1); }
     else if(key==='s'||key==='S'){ setSnow(!state.snow); }
+    else if(key==='g'||key==='G'){ setGeneralDriving(!state.generalDriving); }
     else if(key==='t'||key==='T'){ toggleTimer(); }
     else if(sceneKeys[key]){ setScene(sceneKeys[key]); }
     else return;
@@ -1594,6 +1653,23 @@
     ctx.fillStyle='#f2f7ff'; ctx.font='800 20px Archivo, sans-serif'; ctx.textAlign='left';
     ctx.fillText('L I V E   M A P', 1468, 71);
   }
+  function drawCenterMap(ctx){
+    var x=656, y=896, w=608, h=184;
+    ctx.beginPath();
+    ctx.moveTo(x,y+h); ctx.lineTo(x,y+21); ctx.arcTo(x,y,x+21,y,21);
+    ctx.lineTo(x+w-21,y); ctx.arcTo(x+w,y,x+w,y+21,21); ctx.lineTo(x+w,y+h);
+    ctx.closePath();
+    ctx.fillStyle='rgba(6,22,48,.14)'; ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(176,194,214,.6)'; ctx.stroke();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle='rgba(8,30,64,.95)'; ctx.fillRect(x,y,w,45);
+    ctx.restore();
+    ctx.fillStyle='#f2f7ff'; ctx.font='800 19px Archivo, sans-serif'; ctx.textAlign='left';
+    ctx.fillText('L I V E   M A P', x+28, y+30);
+    ctx.fillStyle='#bcd9f5'; ctx.font='700 15px Archivo, sans-serif'; ctx.textAlign='right';
+    ctx.fillText('G E N E R A L   D R I V I N G', x+w-28, y+30);
+    ctx.textAlign='left';
+  }
   function drawSpeedo(ctx,cx,cy,r){
     if(stage.classList.contains('hide-speedo')) return;
     cx=cx||148; cy=cy||934; r=r||109;
@@ -1725,7 +1801,8 @@
       }else{
         drawGarland(ctx); drawChat(ctx); drawPhone(ctx); drawMap(ctx); drawSpeedo(ctx);
         if(state.scene==='parked') drawParked(ctx);
-        drawWordmark(ctx); drawLive(ctx); drawBottom(ctx);
+        drawWordmark(ctx); drawLive(ctx);
+        if(state.generalDriving) drawCenterMap(ctx); else drawBottom(ctx);
       }
       c.toBlob(function(blob){
         if(!blob){ note.textContent='PNG export failed in this browser — the Browser Source route still works.'; return; }
@@ -1740,7 +1817,7 @@
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render); else render();
   });
 
-  syncCount(); syncMoney(true); syncTimer(); syncSpeed(); applyLayers(); syncAppSeg(); setObs(true);
+  syncCount(); syncMoney(true); syncTimer(); syncSpeed(); applyLayers(); applyGeneralDriving(); syncAppSeg(); setObs(true);
 })();
 </script>
 </body>
