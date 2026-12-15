@@ -415,7 +415,7 @@
           </svg>
           <div>
             <div class="name">Dashing <em>All the Way</em></div>
-            <div class="sub">NYC &nbsp;•&nbsp; NORTHERN NEW JERSEY</div>
+            <div class="sub" id="locSub">NYC &nbsp;•&nbsp; NORTHERN NEW JERSEY</div>
           </div>
         </div>
         <div class="route"></div>
@@ -604,6 +604,9 @@
       <label class="field"><span>Route / next stop (shown in the bar and on the phone preview)</span>
         <input type="text" id="routeInput" value="New York City &amp; Northern New Jersey" maxlength="70">
       </label>
+      <label class="field"><span>Location (under the title)</span>
+        <input type="text" id="locationInput" value="NYC • NORTHERN NEW JERSEY" maxlength="70">
+      </label>
     </section>
 
     <section class="card span4" aria-labelledby="h-count">
@@ -772,7 +775,7 @@
       moneyGoal:20000, activeApp:'doordash',
       celebratedDeliveries:{}, celebratedMoney:{},
       layers:{chat:false,chatCompact:true,phone:false,map:false,speedo:false,crop:true,preview:false},
-      status:'NOW DELIVERING', route:'New York City & Northern New Jersey', pin:null };
+      status:'NOW DELIVERING', route:'New York City & Northern New Jersey', location:'NYC • NORTHERN NEW JERSEY', pin:null };
   }
   var state = defaultState();
 
@@ -792,6 +795,7 @@
     return function(){ clearTimeout(t); t=setTimeout(fn,ms); };
   }
   var pushRouteDebounced=debouncePush(function(){ pushState({route:state.route}); },500);
+  var pushLocationDebounced=debouncePush(function(){ pushState({location:state.location}); },500);
   var pushSpeedDebounced=debouncePush(function(){ pushState({speed:state.speed}); },300);
   function syncAppSeg(){
     appSeg.querySelectorAll('button').forEach(function(b){
@@ -853,6 +857,7 @@
     state.layers=v.layers||{chat:false,chatCompact:true,phone:false,map:false,speedo:false,crop:true,preview:false};
     state.status=v.status||'NOW DELIVERING';
     state.route=v.route||'New York City & Northern New Jersey';
+    state.location=(typeof v.location==='string'&&v.location.trim())?v.location:'NYC • NORTHERN NEW JERSEY';
     state.pin=(v.pin!=null)?v.pin:null;
     state.celebratedDeliveries=v.celebratedDeliveries||{};
     state.celebratedMoney=v.celebratedMoney||{};
@@ -864,6 +869,8 @@
     if(document.activeElement!==statusSel) statusSel.value=state.status;
     document.getElementById('statusK').textContent=state.status;
     if(document.activeElement!==routeInput) routeInput.value=state.route;
+    if(document.activeElement!==locationInput) locationInput.value=state.location;
+    document.getElementById('locSub').textContent=state.location;
     document.getElementById('statusV').textContent=state.route;
     document.getElementById('appNext').textContent=state.route;
     if(document.activeElement!==goalInput) goalInput.value=state.goal>0?String(state.goal):'';
@@ -975,7 +982,7 @@
   });
 
   /* ---------- status / route ---------- */
-  var statusSel=document.getElementById('statusSel'), routeInput=document.getElementById('routeInput');
+  var statusSel=document.getElementById('statusSel'), routeInput=document.getElementById('routeInput'), locationInput=document.getElementById('locationInput');
   statusSel.addEventListener('change',function(){
     state.status=statusSel.value;
     document.getElementById('statusK').textContent=statusSel.value;
@@ -987,6 +994,12 @@
     document.getElementById('appNext').textContent=v;
     state.route=v;
     pushRouteDebounced();
+  });
+  locationInput.addEventListener('input',function(){
+    var v=locationInput.value.trim()||'NYC • NORTHERN NEW JERSEY';
+    document.getElementById('locSub').textContent=v;
+    state.location=v;
+    pushLocationDebounced();
   });
 
   /* ---------- counter / goal ---------- */
@@ -1579,7 +1592,9 @@
     ctx.font='42px "DM Serif Display", Georgia, serif';
     ctx.fillText('Dashing All the Way', 758, 80);
     ctx.fillStyle='#cfe2f4'; ctx.font='700 16px Archivo, sans-serif';
-    ctx.fillText('N Y C  \u2022  N O R T H E R N  N E W  J E R S E Y', 760, 106);
+    var locSpaced=(state.location||'NYC • NORTHERN NEW JERSEY').split(' ').map(function(w){return w.split('').join(' ');}).join('  ');
+    while(ctx.measureText(locSpaced).width>402&&locSpaced.length>4) locSpaced=locSpaced.slice(0,-2);
+    ctx.fillText(locSpaced, 760, 106);
     ctx.strokeStyle='rgba(188,217,245,.6)'; ctx.lineWidth=3; ctx.setLineDash([8,7]);
     ctx.beginPath(); ctx.moveTo(758,126); ctx.lineTo(1162,126); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.fillStyle='#c1272d'; ctx.arc(1162,126,7,0,Math.PI*2); ctx.fill();

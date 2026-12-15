@@ -178,6 +178,9 @@ input[type=range]{width:100%;margin-top:10px}
     <label>Route / now delivering
       <input type="text" id="routeInput" value="New York City &amp; Northern New Jersey" maxlength="70">
     </label>
+    <label>Location (under the title)
+      <input type="text" id="locationInput" value="NYC • NORTHERN NEW JERSEY" maxlength="70">
+    </label>
   </section>
 
   <section class="card">
@@ -259,7 +262,7 @@ input[type=range]{width:100%;margin-top:10px}
       moneyGoal:20000, activeApp:'doordash',
       celebratedDeliveries:{}, celebratedMoney:{},
       layers:{chat:false,chatCompact:true,phone:false,map:false,speedo:false,crop:true,preview:false},
-      status:'NOW DELIVERING', route:'New York City & Northern New Jersey', pin:null };
+      status:'NOW DELIVERING', route:'New York City & Northern New Jersey', location:'NYC • NORTHERN NEW JERSEY', pin:null };
   }
   var state = defaultState();
   var fbReady=false, fbRef=null, applyingRemote=false, firstRemote=true, lastCelebrateAt=0;
@@ -356,6 +359,7 @@ input[type=range]{width:100%;margin-top:10px}
   function renderStatus(){
     if(document.activeElement!==$('statusSel')) $('statusSel').value=state.status;
     if(document.activeElement!==$('routeInput')) $('routeInput').value=state.route;
+    if(document.activeElement!==$('locationInput')) $('locationInput').value=state.location;
   }
   function renderInputs(){
     if(document.activeElement!==$('goalInput')) $('goalInput').value=state.goal>0?String(state.goal):'';
@@ -407,6 +411,7 @@ input[type=range]{width:100%;margin-top:10px}
     return function(){ clearTimeout(t); t=setTimeout(fn,ms); };
   }
   var pushRouteDebounced=debouncePush(function(){ pushState({route:state.route}); },500);
+  var pushLocationDebounced=debouncePush(function(){ pushState({location:state.location}); },500);
   var pushSpeedDebounced=debouncePush(function(){ pushState({speed:state.speed}); },300);
 
   function checkDeliveryGoal(){
@@ -574,6 +579,10 @@ input[type=range]{width:100%;margin-top:10px}
     state.route=$('routeInput').value.trim()||'New York City & Northern New Jersey';
     pushRouteDebounced();
   });
+  $('locationInput').addEventListener('input',function(){
+    state.location=$('locationInput').value.trim()||'NYC • NORTHERN NEW JERSEY';
+    pushLocationDebounced();
+  });
   $('timerBtn').addEventListener('click',toggleTimer);
   $('timerReset').addEventListener('click',function(){
     state.elapsed=0; state.running=false; state.startedAt=0;
@@ -692,6 +701,7 @@ input[type=range]{width:100%;margin-top:10px}
     state.layers=v.layers||{chat:false,chatCompact:true,phone:false,map:false,speedo:false,crop:true,preview:false};
     state.status=v.status||'NOW DELIVERING';
     state.route=v.route||'New York City & Northern New Jersey';
+    state.location=(typeof v.location==='string'&&v.location.trim())?v.location:'NYC • NORTHERN NEW JERSEY';
     state.pin=(v.pin!=null)?v.pin:null;
     state.celebratedDeliveries=v.celebratedDeliveries||{};
     state.celebratedMoney=v.celebratedMoney||{};
