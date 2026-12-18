@@ -120,6 +120,7 @@ input[type=range]{width:100%;margin-top:10px}
 
   <section class="card">
     <h2>Exact payout — <span id="payoutLabel">DoorDash</span></h2>
+    <p class="hint">Each exact add counts as one delivery and adds that amount to the active app.</p>
     <div class="chips">
       <button type="button" data-amount="5">$5</button>
       <button type="button" data-amount="8">$8</button>
@@ -130,7 +131,7 @@ input[type=range]{width:100%;margin-top:10px}
     </div>
     <form id="payoutForm">
       <label>Custom amount ($)<input type="number" id="payoutAmount" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal"></label>
-      <button type="submit" class="btn primary">Add exact payout</button>
+      <button type="submit" class="btn primary">Add exact payout + 1 delivery</button>
     </form>
     <p class="feedback" id="moneyFeedback" role="status" aria-live="polite"></p>
   </section>
@@ -462,13 +463,20 @@ input[type=range]{width:100%;margin-top:10px}
   function addExact(cents){
     if(cents<=0) return;
     var name=appName(state.activeApp);
+    /* An exact payout is one completed delivery: count it and add the
+       amount as exact (not estimated) money in the same update. */
+    state.count+=1;
     state.earnings[state.activeApp]+=cents;
-    renderMoney(true); renderSummary();
-    $('moneyFeedback').textContent='Added exact '+fmtMoney(cents)+' to '+name+' ('+
+    renderMoney(true); renderSummary(); renderCount();
+    $('moneyFeedback').textContent='Delivery #'+state.count+' added: exact '+fmtMoney(cents)+' to '+name+' ('+
       fmtMoney(state.earnings[state.activeApp])+'). Combined '+fmtMoney(combinedEarnings())+
       (state.moneyGoal>0 ? ' of '+fmtGoalMoney(state.moneyGoal)+' goal.' : '.');
-    if(checkMoneyGoal()) showBanner('money');
-    pushState({earnings:state.earnings,celebratedMoney:state.celebratedMoney});
+    var hitDelivery=checkDeliveryGoal();
+    var hitMoney=checkMoneyGoal();
+    if(hitDelivery&&hitMoney) showBanner('both');
+    else if(hitDelivery) showBanner('delivery');
+    else if(hitMoney) showBanner('money');
+    pushState({count:state.count,earnings:state.earnings,celebratedDeliveries:state.celebratedDeliveries,celebratedMoney:state.celebratedMoney});
   }
   function toggleTimer(){
     if(state.running){
