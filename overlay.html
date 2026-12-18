@@ -213,8 +213,32 @@
     70%{opacity:1;transform:translateY(-.85cqw) scale(1)}
     100%{opacity:0;transform:translateY(-1.25cqw) scale(.96)}
   }
+  /* Bigger layers around that same delivery flash: the whole
+     center-bottom delivery bar pulses, and a gold glow flashes
+     around the edges of the full 1920x1080 frame. Both peak with
+     the counter flash, then fade a little after it. */
+  #bottomBar.flash-bar{animation:deliveryBarFlash 1.35s ease-out}
+  @keyframes deliveryBarFlash{
+    0%{border-top-color:#aebfd4;box-shadow:0 0 0 0 rgba(255,209,102,0),0 0 0 rgba(255,209,102,0),inset 0 0 0 rgba(255,209,102,0)}
+    13%{border-top-color:#ffd166;box-shadow:0 0 0 .34cqw rgba(255,209,102,.98),0 0 3.6cqw rgba(255,209,102,.68),inset 0 0 2.3cqw rgba(255,209,102,.34)}
+    30%{border-top-color:#bcd9f5;box-shadow:0 0 0 .18cqw rgba(188,217,245,.52),0 0 1.6cqw rgba(188,217,245,.30),inset 0 0 1cqw rgba(188,217,245,.14)}
+    45%{border-top-color:#ffd166;box-shadow:0 0 0 .30cqw rgba(255,209,102,.94),0 0 3.1cqw rgba(255,209,102,.60),inset 0 0 1.9cqw rgba(255,209,102,.28)}
+    100%{border-top-color:#aebfd4;box-shadow:0 0 0 0 rgba(255,209,102,0),0 0 0 rgba(255,209,102,0),inset 0 0 0 rgba(255,209,102,0)}
+  }
+  .delivery-edge-glow{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 0 .42cqw rgba(255,209,102,0),inset 0 0 3.4cqw rgba(255,209,102,0),inset 0 0 10cqw rgba(255,183,71,0)}
+  .delivery-edge-glow.flash-edge{animation:deliveryEdgeFlash 1.4s ease-out}
+  @keyframes deliveryEdgeFlash{
+    0%{opacity:0;box-shadow:inset 0 0 0 .42cqw rgba(255,209,102,0),inset 0 0 3.4cqw rgba(255,209,102,0),inset 0 0 10cqw rgba(255,183,71,0)}
+    12%{opacity:1;box-shadow:inset 0 0 0 .42cqw rgba(255,209,102,.98),inset 0 0 3.4cqw rgba(255,209,102,.74),inset 0 0 10cqw rgba(255,183,71,.36)}
+    29%{opacity:.58;box-shadow:inset 0 0 0 .24cqw rgba(188,217,245,.55),inset 0 0 2cqw rgba(188,217,245,.34),inset 0 0 6.5cqw rgba(255,209,102,.18)}
+    44%{opacity:1;box-shadow:inset 0 0 0 .38cqw rgba(255,209,102,.95),inset 0 0 3.1cqw rgba(255,209,102,.68),inset 0 0 9.5cqw rgba(255,183,71,.32)}
+    100%{opacity:0;box-shadow:inset 0 0 0 .42cqw rgba(255,209,102,0),inset 0 0 3.4cqw rgba(255,209,102,0),inset 0 0 10cqw rgba(255,183,71,0)}
+  }
   @media (prefers-reduced-motion:reduce){
     .flash-delivery{animation:none}
+    #bottomBar.flash-bar{animation:none}
+    .delivery-edge-glow.flash-edge{animation:none;opacity:0}
     #countStat.flash-delivery #countN{animation:none}
     .plus-one.pop{animation:none;opacity:1}
   }
@@ -609,6 +633,8 @@
         </div>
         <div class="plus-one" aria-hidden="true">+1 DELIVERY</div>
       </div>
+
+      <div class="delivery-edge-glow" id="deliveryEdgeGlow" aria-hidden="true"></div>
 
       <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
       <div class="celebration" id="celebration" role="status" aria-live="polite">
@@ -1082,32 +1108,43 @@
      the first snapshot never fire it (callers enforce that). The
      flash lands on whichever card is showing: the counter in
      delivery mode, the center map in general driving mode, and the
-     wordmark in starting-soon / wrap-up, where both bars are hidden. */
+     wordmark in starting-soon / wrap-up, where both bars are hidden.
+     Around it, the whole delivery bar pulses when it is showing,
+     and a gold edge glow flashes around the full frame in every
+     mode and scene. */
   var flashTimer=0, flashTarget=null, flashBadge=null;
+  var flashBar=null, flashEdge=null;
   function clearFlash(){
     if(flashTarget) flashTarget.classList.remove('flash-delivery');
     if(flashBadge) flashBadge.classList.remove('pop');
-    flashTarget=null; flashBadge=null;
+    if(flashBar) flashBar.classList.remove('flash-bar');
+    if(flashEdge) flashEdge.classList.remove('flash-edge');
+    flashTarget=null; flashBadge=null; flashBar=null; flashEdge=null;
   }
   function flashDelivery(){
-    var target;
+    var target, bar=null;
     if(state.scene==='starting'||state.scene==='wrap'){
       target=document.getElementById('wordmark');
     }else if(state.generalDriving){
       target=document.getElementById('centerMapPanel');
     }else{
       target=document.getElementById('countStat');
+      bar=document.getElementById('bottomBar');
     }
-    if(!target) return;
-    var badge=target.querySelector('.plus-one');
+    var edge=document.getElementById('deliveryEdgeGlow');
+    var badge=target ? target.querySelector('.plus-one') : null;
     /* Restart cleanly if deliveries land in quick succession. */
     clearTimeout(flashTimer);
     clearFlash();
-    void target.offsetWidth;
-    target.classList.add('flash-delivery');
+    if(target) void target.offsetWidth;
+    if(bar) void bar.offsetWidth;
+    if(edge) void edge.offsetWidth;
+    if(target) target.classList.add('flash-delivery');
     if(badge) badge.classList.add('pop');
-    flashTarget=target; flashBadge=badge;
-    flashTimer=setTimeout(clearFlash,1150);
+    if(bar) bar.classList.add('flash-bar');
+    if(edge) edge.classList.add('flash-edge');
+    flashTarget=target; flashBadge=badge; flashBar=bar; flashEdge=edge;
+    flashTimer=setTimeout(clearFlash,1500);
   }
   function addDelivery(delta){
     if(delta<0 && state.count===0) return;
